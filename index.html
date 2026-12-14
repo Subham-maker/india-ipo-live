@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India IPOPulse — Deep Fundamental Research &amp; AI/ML Return Predictor (Dec 2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="trending-up" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">India IPOPulse &amp; AI/ML Predictor</h1>
+          <p class="text-xs text-slate-500">Live NSE/BSE IPOs (14 Dec 2026) &bull; Deep Financials &amp; Investor Reliability &bull; Ridge + KNN Forecasting</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap bg-slate-100 p-1 rounded-xl self-start lg:self-auto gap-1" role="tablist">
+        <button id="navOpen" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-indigo-700 shadow-sm">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>Open IPOs (5)</span>
+        </button>
+        <button id="navHistory" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>2026 Historical P&amp;L (16)</span>
+        </button>
+        <button id="navPredict" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+          <span>AI/ML Upcoming Predictor</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Capital & Model Bar -->
+  <div class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Investment Capital:</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-cap-mode="lot" class="cap-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-indigo-600 bg-indigo-50 text-indigo-700">1 Retail Lot</button>
+          <button type="button" data-cap-mode="custom" data-cap-val="100000" class="cap-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">₹1,00,000</button>
+          <button type="button" data-cap-mode="custom" data-cap-val="210000" class="cap-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">₹2,10,000 (sHNI)</button>
+        </div>
+        <div class="relative w-36">
+          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-semibold">₹</span>
+          <input id="customCapitalInput" type="number" min="1000" step="5000" value="15000" disabled
+            class="w-full pl-6 pr-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400 outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <!-- Live Model Diagnostics & API Sync -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="syncLiveBtn" type="button" class="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold flex items-center gap-1.5 transition">
+          <span id="liveDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="liveStatusText">Snapshot (14 Dec)</span>
+        </button>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">
+          Model R²: <span id="diagR2">--</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 font-semibold border border-blue-200">
+          Pearson r (Sub vs Gain): <span id="diagCorr">--</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-semibold border border-amber-200">
+          RMSE: <span id="diagRmse">--</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- ==================== TAB 1: OPEN IPOS ==================== -->
+    <section id="secOpen" class="space-y-6">
+      <!-- Top KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Currently Open Issues</p>
+          <p class="text-xl font-bold text-slate-900 mt-1">5 IPOs</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">4 Mainboard &bull; 1 SME (Dec 14)</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Highest Subscribed Open</p>
+          <p class="text-xl font-bold text-indigo-700 mt-1">42.02x</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Lalbaba Engineering (QIB 71.75x)</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Best AI/ML Projected ₹ P&amp;L</p>
+          <p id="openBestProjPnl" class="text-xl font-bold text-emerald-700 mt-1">+₹0</p>
+          <p id="openBestProjName" class="text-[11px] text-slate-500 mt-0.5">--</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Top Fundamental Quality</p>
+          <p id="openTopQualityScore" class="text-xl font-bold text-blue-700 mt-1">-- / 100</p>
+          <p id="openTopQualityName" class="text-[11px] text-slate-500 mt-0.5">--</p>
+        </div>
+      </div>
+
+      <!-- Open IPOs Comparison Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900">Open IPOs: QIB vs NII vs Retail Subscription (x)</h2>
+            <span class="text-xs text-slate-500">Live Bidding Multiples</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="openSubChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900">AI/ML Expected ₹ Profit/Loss (Open IPOs)</h2>
+            <span class="text-xs text-slate-500">Sub + Fundamental Adjusted</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="openPnlChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Open IPOs Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Live Open IPOs: Subscription, Fundamentals &amp; AI/ML Forecast</h2>
+            <p class="text-xs text-slate-500">Click <strong>Deep Research</strong> on any row to inspect Market Cap, Revenue, PAT, ROE, Debt/Equity, Fresh vs. OFS, and Investor Reliability.</p>
+          </div>
+          <input id="openSearchInput" type="text" placeholder="Filter open IPOs..."
+            class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-full sm:w-52 focus:border-indigo-500 outline-none" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2.5 pr-3 font-semibold">IPO Name &amp; MCap</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Issue / Inv</th>
+                <th class="py-2.5 px-3 font-semibold text-right">QIB / NII / Ret</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Total Sub</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Quality Score</th>
+                <th class="py-2.5 px-3 font-semibold text-right">AI Pred %</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Proj Net P&amp;L (₹)</th>
+                <th class="py-2.5 pl-3 font-semibold text-right">Research</th>
+              </tr>
+            </thead>
+            <tbody id="openIpoTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Head-to-Head Company Comparator -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Head-to-Head Company Fundamental &amp; Investor Comparator</h2>
+            <p class="text-xs text-slate-500">Compare any two Open or Upcoming IPOs across Market Cap, Profitability, Leverage, OFS Risk, and Projected ₹ P&amp;L.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="cmpSelectA" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select>
+            <span class="text-xs font-bold text-slate-400">vs</span>
+            <select id="cmpSelectB" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Financial / Investor Metric</th>
+                <th id="cmpHeaderA" class="py-2 px-3 font-semibold text-right text-indigo-700">Company A</th>
+                <th id="cmpHeaderB" class="py-2 pl-3 font-semibold text-right text-blue-700">Company B</th>
+              </tr>
+            </thead>
+            <tbody id="cmpTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: HISTORICAL P&L ==================== -->
+    <section id="secHistory" class="space-y-6 hidden">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Avg Listing Return (2026 Set)</p>
+          <p id="histAvgRet" class="text-xl font-bold text-indigo-700 mt-1">--</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Issue vs Listing Close</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Positive Listings</p>
+          <p id="histWinRate" class="text-xl font-bold text-emerald-700 mt-1">--</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Out of 16 verified IPOs</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Top Gainer (₹ P&amp;L)</p>
+          <p id="histTopGain" class="text-xl font-bold text-emerald-700 mt-1">--</p>
+          <p id="histTopGainName" class="text-[11px] text-slate-500 mt-0.5">--</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Worst Loss (₹ P&amp;L)</p>
+          <p id="histWorstLoss" class="text-xl font-bold text-rose-600 mt-1">--</p>
+          <p id="histWorstLossName" class="text-[11px] text-slate-500 mt-0.5">--</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Statistical Regression: Log Subscription ln(1 + Sub) vs. Listing Gain (%)</h2>
+            <p class="text-xs text-slate-500">Shows actual 2026 IPO outcomes alongside the fitted Ridge regression curve.</p>
+          </div>
+          <select id="histCategoryFilter" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white self-start sm:self-auto">
+            <option value="all">All IPOs (16)</option>
+            <option value="mainboard">Mainboard Only (13)</option>
+            <option value="sme">SME Only (3)</option>
+          </select>
+        </div>
+        <div class="relative h-72">
+          <canvas id="histScatterChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-3">2026 Verified IPO Performance &amp; Net ₹ Profit/Loss</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2.5 pr-3 font-semibold">Company</th>
+                <th class="py-2.5 px-3 font-semibold">Type</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Total Sub</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Issue → Close</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Invested (₹)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Return %</th>
+                <th class="py-2.5 pl-3 font-semibold text-right">Net Profit / Loss (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="histTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AI/ML UPCOMING PREDICTOR ==================== -->
+    <section id="secPredict" class="space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Interactive AI/ML What-If Simulator -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">AI/ML Statistical Simulator</h2>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">Ridge + KNN + Fundamentals</span>
+          </div>
+
+          <div>
+            <label for="simSelectIpo" class="block text-xs font-semibold text-slate-600 mb-1">Select Upcoming IPO</label>
+            <select id="simSelectIpo" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-indigo-500 outline-none"></select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="simTotalSub" class="block text-xs font-medium text-slate-600 mb-1">Expected Total Sub (x)</label>
+              <input id="simTotalSub" type="number" min="0.1" step="0.5" value="12.5"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+            </div>
+            <div>
+              <label for="simQibSub" class="block text-xs font-medium text-slate-600 mb-1">Expected QIB Sub (x)</label>
+              <input id="simQibSub" type="number" min="0" step="0.5" value="18"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+            </div>
+            <div>
+              <label for="simIssueSize" class="block text-xs font-medium text-slate-600 mb-1">Issue Size (₹ Cr)</label>
+              <input id="simIssueSize" type="number" min="5" step="10" value="2115"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+            </div>
+            <div>
+              <label for="simGmpPct" class="block text-xs font-medium text-slate-600 mb-1">GMP Signal (%)</label>
+              <input id="simGmpPct" type="number" min="-50" max="200" step="0.5" value="8.18"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="simBlendGmp" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Blend GMP (20% weight)</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="simUseFundamentals" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Adjust by Fundamental Quality Score (PAT, ROE, Debt, OFS%)</span>
+            </label>
+          </div>
+
+          <!-- Prediction Result Box -->
+          <div class="rounded-2xl bg-slate-900 text-white p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-300">Predicted Listing Return</span>
+              <span id="simWinProb" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Win Prob: --%</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <p id="simPredPct" class="text-2xl font-bold text-emerald-400">+0.00%</p>
+              <p id="simPredInr" class="text-lg font-bold text-white">+₹0</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-700 text-center">
+              <div>
+                <p class="text-[10px] text-slate-400">Bear (Lower 95%)</p>
+                <p id="simBearInr" class="text-xs font-semibold text-rose-300 mt-0.5">₹0</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400">Ridge / KNN</p>
+                <p id="simModelSplit" class="text-xs font-semibold text-blue-300 mt-0.5">0% / 0%</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400">Bull (Upper 95%)</p>
+                <p id="simBullInr" class="text-xs font-semibold text-emerald-300 mt-0.5">₹0</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-2">Nearest Historical Comps (KNN k=3)</p>
+            <div id="simNearestComps" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Right: Upcoming IPOs Forecast Table & Chart -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Upcoming IPOs: Bear / Base / Bull Projected Net P&amp;L (₹)</h3>
+              <span class="text-xs text-slate-500">95% Prediction Interval</span>
+            </div>
+            <div class="relative h-72">
+              <canvas id="upcomingChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <h3 class="text-base font-bold text-slate-900">Upcoming IPOs (Dec 15–21, 2026) Forecast &amp; Quality</h3>
+              <span class="text-[11px] text-slate-500">Click Research for RHP Financials</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="py-2 pr-3 font-semibold">Upcoming IPO</th>
+                    <th class="py-2 px-3 font-semibold text-right">Band / Inv</th>
+                    <th class="py-2 px-3 font-semibold text-center">Quality</th>
+                    <th class="py-2 px-3 font-semibold text-right">AI/ML Return</th>
+                    <th class="py-2 px-3 font-semibold text-right">Est. Net P&amp;L (₹)</th>
+                    <th class="py-2 pl-3 font-semibold text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="upcomingTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Deep Research Modal -->
+  <div id="researchModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between z-10">
+        <div>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Company Research</h3>
+          <p id="modalSubtitle" class="text-xs text-slate-500">Sector &bull; Issue Details</p>
+        </div>
+        <button id="modalCloseBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 space-y-5 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== GROUNDED 2026 INDIAN IPO DATASETS ====================
+    const HISTORICAL_IPOS = [
+      { name: 'Encube Ethicals Ltd.', type: 'Mainboard', openDate: '10-Dec-2026', issuePrice: 657, lotSize: 22, issueSizeCr: 2830.00, totalSub: 85.96, qibSub: 237.95, niiSub: 43.21, retailSub: 6.19, listOpen: 950.00, listClose: 996.15 },
+      { name: 'TMC Transformers (India)', type: 'Mainboard', openDate: '11-Dec-2026', issuePrice: 642, lotSize: 23, issueSizeCr: 550.00, totalSub: 3.50, qibSub: 1.98, niiSub: 4.87, retailSub: 2.50, listOpen: 685.10, listClose: 753.60 },
+      { name: 'Integris Medtech Ltd.', type: 'Mainboard', openDate: '11-Dec-2026', issuePrice: 473, lotSize: 31, issueSizeCr: 1112.60, totalSub: 1.97, qibSub: 1.52, niiSub: 3.12, retailSub: 2.00, listOpen: 475.00, listClose: 502.95 },
+      { name: 'Travelstack Tech Ltd.', type: 'Mainboard', openDate: '11-Dec-2026', issuePrice: 175, lotSize: 85, issueSizeCr: 646.37, totalSub: 1.00, qibSub: 1.51, niiSub: 0.18, retailSub: 0.83, listOpen: 175.05, listClose: 168.25 },
+      { name: 'Monomark Engineering', type: 'Mainboard', openDate: '09-Dec-2026', issuePrice: 65, lotSize: 225, issueSizeCr: 175.50, totalSub: 139.82, qibSub: 133.27, niiSub: 263.26, retailSub: 87.35, listOpen: 80.60, listClose: 84.62 },
+      { name: 'Swara Baby Products', type: 'Mainboard', openDate: '09-Dec-2026', issuePrice: 111, lotSize: 135, issueSizeCr: 631.71, totalSub: 1.01, qibSub: 3.57, niiSub: 0.39, retailSub: 1.88, listOpen: 111.00, listClose: 107.20 },
+      { name: 'Matangi Rubber Ltd.', type: 'Mainboard', openDate: '08-Dec-2026', issuePrice: 172, lotSize: 87, issueSizeCr: 125.16, totalSub: 218.26, qibSub: 166.19, niiSub: 386.69, retailSub: 115.63, listOpen: 173.00, listClose: 181.60 },
+      { name: 'Foodlink F&B Holdings', type: 'Mainboard', openDate: '03-Dec-2026', issuePrice: 191, lotSize: 78, issueSizeCr: 360.76, totalSub: 3.10, qibSub: 1.77, niiSub: 3.32, retailSub: 7.31, listOpen: 192.15, listClose: 191.50 },
+      { name: 'Mahanadi Coalfields', type: 'Mainboard', openDate: '27-Nov-2026', issuePrice: 136, lotSize: 110, issueSizeCr: 8997.52, totalSub: 1.52, qibSub: 4.95, niiSub: 0.75, retailSub: 0.56, listOpen: 133.15, listClose: 132.60 },
+      { name: 'Crystal Crop Protection', type: 'Mainboard', openDate: '26-Nov-2026', issuePrice: 272, lotSize: 55, issueSizeCr: 455.72, totalSub: 17.68, qibSub: 15.81, niiSub: 27.11, retailSub: 8.67, listOpen: 280.00, listClose: 277.85 },
+      { name: "Shah Investor's Home", type: 'Mainboard', openDate: '06-Oct-2026', issuePrice: 167, lotSize: 89, issueSizeCr: 90.17, totalSub: 26.95, qibSub: 12.05, niiSub: 95.38, retailSub: 18.93, listOpen: 171.00, listClose: 173.75 },
+      { name: 'SRIT India Ltd.', type: 'Mainboard', openDate: '06-Oct-2026', issuePrice: 130, lotSize: 115, issueSizeCr: 218.40, totalSub: 86.96, qibSub: 37.25, niiSub: 311.70, retailSub: 61.65, listOpen: 139.80, listClose: 155.05 },
+      { name: 'Vishal Nirmiti Ltd.', type: 'Mainboard', openDate: '08-Oct-2026', issuePrice: 220, lotSize: 68, issueSizeCr: 178.00, totalSub: 1.53, qibSub: 1.30, niiSub: 1.22, retailSub: 1.67, listOpen: 215.00, listClose: 204.25 },
+      { name: 'A J Packaging Ltd.', type: 'SME', openDate: '08-Dec-2026', issuePrice: 180, lotSize: 800, issueSizeCr: 51.29, totalSub: 20.75, qibSub: 12.00, niiSub: 28.00, retailSub: 22.00, listOpen: 200.00, listClose: 210.00 },
+      { name: 'Vishwas Refoils', type: 'SME', openDate: '10-Dec-2026', issuePrice: 90, lotSize: 1600, issueSizeCr: 24.48, totalSub: 7.11, qibSub: 3.57, niiSub: 14.38, retailSub: 8.06, listOpen: 96.00, listClose: 100.80 },
+      { name: 'Siddhivinayak Greentech', type: 'SME', openDate: '02-Dec-2026', issuePrice: 142, lotSize: 1000, issueSizeCr: 88.98, totalSub: 1.40, qibSub: 1.00, niiSub: 1.20, retailSub: 1.80, listOpen: 141.00, listClose: 133.95 },
+    ].map((d) => ({
+      ...d,
+      gainPct: ((d.listClose - d.issuePrice) / d.issuePrice) * 100,
+    }));
+
+    const OPEN_IPOS = [
+      {
+        id: 'lalbaba',
+        name: 'Lalbaba Engineering Ltd.',
+        sector: 'Industrial & Rail Engineering',
+        type: 'Mainboard',
+        window: '10–14 Dec (Closes Today)',
+        issuePrice: 422,
+        lotSize: 35,
+        issueSizeCr: 967.00,
+        mcapCr: 5000.63,
+        freshPct: 70.3,
+        revCr: 1093.73,
+        revGrowthPct: 17.6,
+        patCr: 71.36,
+        ebitdaMarginPct: 16.56,
+        roePct: 5.80,
+        debtEq: 1.35,
+        pe: 70.1,
+        qibSub: 71.75,
+        niiSub: 53.00,
+        retailSub: 14.13,
+        totalSub: 42.02,
+        investors: 'BRLMs: IIFL Capital, Motilal Oswal, Nuvama. Post-issue Promoter Holding: 80.66%.',
+        strengths: ['35.2% YoY net profit growth in FY26', '70.3% Fresh Issue funding Haldia capex & debt reduction', 'Strong 71.75x QIB institutional demand'],
+        risks: ['Heavy dependence on Indian Railways contracts', 'Manufacturing concentrated in West Bengal', 'Elevated Debt/Equity of 1.35x & ROCE 4.90%'],
+      },
+      {
+        id: 'atomberg',
+        name: 'Atomberg Technologies Ltd.',
+        sector: 'Consumer Durables (BLDC Fans)',
+        type: 'Mainboard',
+        window: '11–15 Dec (Open)',
+        issuePrice: 127,
+        lotSize: 118,
+        issueSizeCr: 1329.57,
+        mcapCr: 6968.69,
+        freshPct: 32.0,
+        revCr: 1293.77,
+        revGrowthPct: 48.9,
+        patCr: -148.88,
+        ebitdaMarginPct: 9.36,
+        roePct: 5.86,
+        debtEq: 1.32,
+        pe: null,
+        qibSub: 1.51,
+        niiSub: 34.55,
+        retailSub: 6.65,
+        totalSub: 17.94,
+        investors: 'BRLMs: Avendus, ICICI Sec, IIFL. 68% OFS by existing PE/VC investors.',
+        strengths: ['~46.08% market share in India premium fans', 'Turnaround in FY27 annualized PAT (₹31.80 Cr)', 'Strong consumer brand & pricing power'],
+        risks: ['Net losses across FY24 (-₹199 Cr), FY25 (-₹117 Cr), FY26 (-₹149 Cr)', '68% Offer for Sale (existing investors exiting)', 'Past bank covenant breaches (waived by HDFC/RBL)'],
+      },
+      {
+        id: 'fibe',
+        name: 'Social Worth Tech (Fibe)',
+        sector: 'Fintech / Digital Lending',
+        type: 'Mainboard',
+        window: '10–14 Dec (Closes Today)',
+        issuePrice: 179,
+        lotSize: 83,
+        issueSizeCr: 1418.39,
+        mcapCr: 6800.41,
+        freshPct: 52.9,
+        revCr: 1584.55,
+        revGrowthPct: 31.1,
+        patCr: 257.46,
+        ebitdaMarginPct: 40.88,
+        roePct: 13.23,
+        debtEq: 1.80,
+        pe: 26.41,
+        qibSub: 6.12,
+        niiSub: 1.07,
+        retailSub: 1.85,
+        totalSub: 2.35,
+        investors: 'Anchor Book: ₹424.32 Cr (31 investors). Backed by Rise Fund III (TPG). BRLMs: Kotak, Axis, DAM, JM.',
+        strengths: ['AUM grew 68.7% YoY to ₹10,854 Cr; 99.42% collection efficiency', 'PAT more than doubled (+126% YoY) in FY26; H1 FY27 PAT ₹224.6 Cr', 'P/E 26.4x (15.1x ann. H1 FY27) cheaper than 36.6x peer avg'],
+        risks: ['98.73% of AUM is unsecured personal/consumer loans', '93.82% revenue relies on subsidiary ESPL', 'NIM compressed from 20.85% (FY25) to 17.38% (FY26)'],
+      },
+      {
+        id: 'oyo',
+        name: 'Oravel Stays Ltd. (OYO)',
+        sector: 'Hospitality & Travel Tech',
+        type: 'Mainboard',
+        window: '11–15 Dec (Open)',
+        issuePrice: 13,
+        lotSize: 1153,
+        issueSizeCr: 3350.00,
+        mcapCr: 22957.00,
+        freshPct: 100.0,
+        revCr: 6252.83,
+        revGrowthPct: 16.0,
+        patCr: 994.18,
+        ebitdaMarginPct: 30.83,
+        roePct: 15.17,
+        debtEq: 2.28,
+        pe: 20.63,
+        qibSub: 0.77,
+        niiSub: 0.51,
+        retailSub: 1.04,
+        totalSub: 0.76,
+        investors: '100% Fresh Issue (₹2,512.5 Cr for debt repayment). Promoter RA Co has 100% shares pledged.',
+        strengths: ['3.14 lakh storefronts across 35+ countries; ₹2,511 Cr operating cash flow', '100% Fresh Issue aimed at deleveraging ₹7,801 Cr debt', 'EBITDA margin expanded to 30.83% in FY26'],
+        risks: ['100% of promoter RA Co shares are pledged', 'FY26 PAT boosted by deferred tax credit (PBT was ₹363.4 Cr → ~63x)', '86.48% revenue outside India + ongoing Zostel dispute (up to 7% equity)'],
+      },
+      {
+        id: 'govindah',
+        name: 'Govindah Nutrition Ltd.',
+        sector: 'Agri & Food Processing',
+        type: 'SME',
+        window: '11–15 Dec (Open)',
+        issuePrice: 178,
+        lotSize: 800,
+        issueSizeCr: 72.08,
+        mcapCr: 272.17,
+        freshPct: 95.0,
+        revCr: 208.06,
+        revGrowthPct: 17.8,
+        patCr: 14.50,
+        ebitdaMarginPct: 10.06,
+        roePct: 14.20,
+        debtEq: 1.17,
+        pe: 18.8,
+        qibSub: 2.88,
+        niiSub: 0.99,
+        retailSub: 0.18,
+        totalSub: 0.44,
+        investors: '95% Fresh Issue. Corpwis Advisors lead manager.',
+        strengths: ['Steady 17.8% revenue growth to ₹208 Cr in FY26', '95% Fresh Issue for working capital & expansion'],
+        risks: ['Low 0.44x overall subscription so far', 'SME liquidity risk & ₹49.96 Cr debt vs ₹42.65 Cr net worth'],
+      },
+    ];
+
+    const UPCOMING_IPOS = [
+      {
+        id: 'svatantra',
+        name: 'Svatantra Microfin Ltd.',
+        sector: 'NBFC-MFI (Microfinance)',
+        type: 'Mainboard',
+        window: '16–18 Dec',
+        priceBand: '₹104–₹110',
+        issuePrice: 110,
+        lotSize: 136,
+        issueSizeCr: 2115.00,
+        mcapCr: 10200.05,
+        freshPct: 64.5,
+        revCr: 4120.91,
+        revGrowthPct: 19.8,
+        patCr: 649.40,
+        ebitdaMarginPct: 45.0,
+        roePct: 15.00,
+        debtEq: 3.93,
+        pe: 15.7,
+        gmpPct: 8.18,
+        estTotalSub: 12.5,
+        estQibSub: 18.0,
+        investors: 'Promoted by Ananya Birla (Aditya Birla lineage); backed by Advent International & Multiples PE. Zero promoter selling. BRLMs: Axis, Avendus, IIFL, Kotak, SBI Cap.',
+        strengths: ['2nd largest NBFC-MFI in India (₹25,933 Cr AUM); lowest Gross Stage 3 (1.19%, 0.92% H1 FY27)', 'H1 FY27 PAT ₹695.3 Cr already beat full-year FY26 PAT (₹649.4 Cr)', 'CRISIL AA/Stable rating & attractive 12.05x–15.7x P/E'],
+        risks: ['Cyclical microfinance sector exposed to rural credit stress', 'High leverage typical of NBFCs (Debt/Equity 3.93x)'],
+      },
+      {
+        id: 'sillverton',
+        name: 'Sillverton Industries Ltd.',
+        sector: 'Specialty & Eco Paper',
+        type: 'Mainboard',
+        window: '16–18 Dec',
+        priceBand: '₹68–₹72',
+        issuePrice: 72,
+        lotSize: 208,
+        issueSizeCr: 425.00,
+        mcapCr: 1550.00,
+        freshPct: 60.2,
+        revCr: 1036.21,
+        revGrowthPct: 17.8,
+        patCr: 101.57,
+        ebitdaMarginPct: 20.42,
+        roePct: 18.92,
+        debtEq: 0.47,
+        pe: 15.3,
+        gmpPct: 6.94,
+        estTotalSub: 15.0,
+        estQibSub: 14.0,
+        investors: 'UP Mega Unit incentive beneficiary; pan-India 22 states + exports. 60.2% Fresh Issue.',
+        strengths: ['Highest ROE (18.92%) & ROCE (24.00%) among paper peers', 'EBITDA margin expanded from 13.65% to 20.42%; H1 FY27 PAT ₹75.5 Cr', 'Conservative Debt/Equity of 0.47x'],
+        risks: ['Pulp & raw material price volatility', 'Cyclical packaging/paper demand'],
+      },
+      {
+        id: 'appl',
+        name: 'APPL Containers Ltd.',
+        sector: 'Container Manufacturing',
+        type: 'Mainboard',
+        window: '17–21 Dec',
+        priceBand: '₹774–₹819',
+        issuePrice: 819,
+        lotSize: 18,
+        issueSizeCr: 306.72,
+        mcapCr: 935.00,
+        freshPct: 32.8,
+        revCr: 117.56,
+        revGrowthPct: -63.9,
+        patCr: 15.74,
+        ebitdaMarginPct: 19.37,
+        roePct: 26.67,
+        debtEq: 0.26,
+        pe: 59.4,
+        gmpPct: 2.20,
+        estTotalSub: 4.5,
+        estQibSub: 5.0,
+        investors: '67.2% Offer for Sale by promoters; only 32.8% Fresh Issue.',
+        strengths: ['Low Debt/Equity of 0.26x & 2.57x current ratio', 'Gross margin improved to 37.26% in FY26'],
+        risks: ['FY26 Revenue plunged -63.9% (₹325.8 Cr → ₹117.6 Cr) & PAT fell -69.7%', 'Export revenue dropped -71.8% & container volumes fell -58.6%', 'Heavy 67.2% promoter OFS at steep ~59x FY26 P/E'],
+      },
+      {
+        id: 'dasra',
+        name: 'Dasra Healthcare Ltd.',
+        sector: 'Healthcare & Pharma',
+        type: 'SME',
+        window: '15–17 Dec',
+        priceBand: '₹184–₹194',
+        issuePrice: 194,
+        lotSize: 600,
+        issueSizeCr: 72.75,
+        mcapCr: 260.00,
+        freshPct: 95.0,
+        revCr: 145.00,
+        revGrowthPct: 22.0,
+        patCr: 14.20,
+        ebitdaMarginPct: 16.50,
+        roePct: 17.50,
+        debtEq: 0.65,
+        pe: 18.3,
+        gmpPct: 5.67,
+        estTotalSub: 10.0,
+        estQibSub: 6.0,
+        investors: '95% Fresh Issue for capacity expansion.',
+        strengths: ['Healthy 95% Fresh Issue', 'Positive GMP (+5.67%) ahead of Dec 15 open'],
+        risks: ['SME platform lower liquidity & high ₹1.16L lot commitment'],
+      },
+      {
+        id: 'paptech',
+        name: 'Paptech Corp Ltd.',
+        sector: 'Paper Processing',
+        type: 'SME',
+        window: '15–17 Dec',
+        priceBand: '₹95–₹100',
+        issuePrice: 100,
+        lotSize: 1200,
+        issueSizeCr: 39.96,
+        mcapCr: 145.00,
+        freshPct: 94.9,
+        revCr: 185.00,
+        revGrowthPct: 11.5,
+        patCr: 6.80,
+        ebitdaMarginPct: 6.20,
+        roePct: 14.10,
+        debtEq: 0.85,
+        pe: 21.3,
+        gmpPct: 0.00,
+        estTotalSub: 1.5,
+        estQibSub: 1.1,
+        investors: '94.9% Fresh Issue.',
+        strengths: ['Fresh capital infusion for working capital'],
+        risks: ['Thin operating margins & 0% GMP signal'],
+      },
+      {
+        id: 'alps',
+        name: 'Alps Digital Devices Ltd.',
+        sector: 'Electronics & Devices',
+        type: 'SME',
+        window: '15–17 Dec',
+        priceBand: '₹112–₹118',
+        issuePrice: 118,
+        lotSize: 1200,
+        issueSizeCr: 56.75,
+        mcapCr: 190.00,
+        freshPct: 94.9,
+        revCr: 112.00,
+        revGrowthPct: 14.0,
+        patCr: 7.50,
+        ebitdaMarginPct: 11.20,
+        roePct: 15.00,
+        debtEq: 0.72,
+        pe: 25.3,
+        gmpPct: 0.00,
+        estTotalSub: 1.3,
+        estQibSub: 1.0,
+        investors: '94.9% Fresh Issue.',
+        strengths: ['94.9% Fresh Issue'],
+        risks: ['Flat 0% GMP & SME liquidity constraints'],
+      },
+    ];
+
+    // ==================== FUNDAMENTAL QUALITY SCORING ====================
+    function computeQualityScore(c) {
+      let score = 0;
+      // 1. Profitability & Growth (25 pts)
+      if (c.patCr > 0) score += 12;
+      if (c.revGrowthPct >= 20) score += 8;
+      else if (c.revGrowthPct >= 10) score += 5;
+      else if (c.revGrowthPct > 0) score += 2;
+      if (c.ebitdaMarginPct >= 18) score += 5;
+      else if (c.ebitdaMarginPct >= 10) score += 3;
+
+      // 2. Balance Sheet & Leverage (20 pts)
+      if (c.debtEq <= 0.6) score += 20;
+      else if (c.debtEq <= 1.2) score += 14;
+      else if (c.debtEq <= 2.0) score += 8;
+      else score += 4;
+
+      // 3. Capital Efficiency ROE (20 pts)
+      if (c.roePct >= 18) score += 20;
+      else if (c.roePct >= 13) score += 14;
+      else if (c.roePct >= 8) score += 9;
+      else score += 4;
+
+      // 4. Issue Structure & Investor Reliability (20 pts)
+      if (c.freshPct >= 65) score += 14;
+      else if (c.freshPct >= 50) score += 10;
+      else score += 4;
+      if (!c.risks.some((r) => r.toLowerCase().includes('pledged'))) score += 6;
+
+      // 5. Valuation Comfort (15 pts)
+      if (c.pe === null) score += 3;
+      else if (c.pe <= 20) score += 15;
+      else if (c.pe <= 30) score += 11;
+      else if (c.pe <= 50) score += 6;
+      else score += 2;
+
+      return Math.min(100, Math.max(0, Math.round(score)));
+    }
+
+    // ==================== AI/ML & STATISTICAL ENGINE ====================
+    function extractFeatures(item) {
+      return [
+        Math.log1p(Math.max(0, item.totalSub)),
+        Math.log1p(Math.max(0, item.qibSub)),
+        Math.log(Math.max(1, item.issueSizeCr)),
+        item.type === 'Mainboard' ? 1 : 0,
+      ];
+    }
+
+    function solveLinearSystem(A, b) {
+      const n = A.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+          if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        }
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+        const pivot = Math.abs(M[i][i]) < 1e-9 ? 1e-9 : M[i][i];
+        for (let k = i + 1; k < n; k++) {
+          const factor = M[k][i] / pivot;
+          for (let j = i; j <= n; j++) M[k][j] -= factor * M[i][j];
+        }
+      }
+      const x = new Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        let sum = M[i][n];
+        for (let j = i + 1; j < n; j++) sum -= M[i][j] * x[j];
+        x[i] = sum / (Math.abs(M[i][i]) < 1e-9 ? 1e-9 : M[i][i]);
+      }
+      return x;
+    }
+
+    function normalCDF(x, mean, std) {
+      if (std <= 0) return x >= mean ? 1 : 0;
+      const z = (x - mean) / (std * Math.SQRT2);
+      const t = 1 / (1 + 0.3275911 * Math.abs(z));
+      const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429;
+      const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-z * z);
+      return 0.5 * (1 + (z >= 0 ? erf : -erf));
+    }
+
+    const mlModel = (() => {
+      const Xraw = HISTORICAL_IPOS.map(extractFeatures);
+      const y = HISTORICAL_IPOS.map((d) => d.gainPct);
+      const n = Xraw.length;
+      const p = Xraw[0].length;
+
+      const means = new Array(p).fill(0);
+      const stds = new Array(p).fill(0);
+      for (let j = 0; j < p; j++) {
+        means[j] = Xraw.reduce((s, r) => s + r[j], 0) / n;
+        const v = Xraw.reduce((s, r) => s + Math.pow(r[j] - means[j], 2), 0) / n;
+        stds[j] = Math.sqrt(v) || 1;
+      }
+
+      const Z = Xraw.map((r) => [1, ...r.map((val, j) => (val - means[j]) / stds[j])]);
+      const cols = p + 1;
+      const lambda = 0.25;
+      const XtX = Array.from({ length: cols }, () => new Array(cols).fill(0));
+      const Xty = new Array(cols).fill(0);
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < cols; j++) {
+          Xty[j] += Z[i][j] * y[i];
+          for (let k = 0; k < cols; k++) {
+            XtX[j][k] += Z[i][j] * Z[i][k];
+          }
+        }
+      }
+      for (let j = 1; j < cols; j++) XtX[j][j] += lambda;
+
+      const beta = solveLinearSystem(XtX, Xty);
+
+      const yMean = y.reduce((a, b) => a + b, 0) / n;
+      let ssRes = 0, ssTot = 0, absErr = 0;
+      const preds = Z.map((row) => row.reduce((s, v, j) => s + v * beta[j], 0));
+      for (let i = 0; i < n; i++) {
+        const err = y[i] - preds[i];
+        ssRes += err * err;
+        ssTot += Math.pow(y[i] - yMean, 2);
+        absErr += Math.abs(err);
+      }
+      const r2 = Math.max(0, 1 - ssRes / (ssTot || 1));
+      const rmse = Math.sqrt(ssRes / n);
+      const mae = absErr / n;
+      const residualStd = Math.sqrt(ssRes / Math.max(1, n - cols));
+
+      const x1 = Xraw.map((r) => r[0]);
+      const x1Mean = x1.reduce((a, b) => a + b, 0) / n;
+      let num = 0, denX = 0, denY = 0;
+      for (let i = 0; i < n; i++) {
+        num += (x1[i] - x1Mean) * (y[i] - yMean);
+        denX += Math.pow(x1[i] - x1Mean, 2);
+        denY += Math.pow(y[i] - yMean, 2);
+      }
+      const pearsonR = num / (Math.sqrt(denX * denY) || 1);
+
+      function predict(featuresObj, gmpPct = null, blendGmp = false, qualityScore = null) {
+        const raw = extractFeatures(featuresObj);
+        const zFeat = raw.map((val, j) => (val - means[j]) / stds[j]);
+        const ridgePred = beta[0] + zFeat.reduce((s, v, j) => s + v * beta[j + 1], 0);
+
+        const dists = HISTORICAL_IPOS.map((item, idx) => {
+          const itemZ = Z[idx].slice(1);
+          const dist = Math.sqrt(zFeat.reduce((s, v, j) => s + Math.pow(v - itemZ[j], 2), 0));
+          return { item, dist };
+        }).sort((a, b) => a.dist - b.dist);
+
+        const topK = dists.slice(0, 3);
+        let wSum = 0, knnPred = 0;
+        topK.forEach(({ item, dist }) => {
+          const w = 1 / (dist + 0.05);
+          wSum += w;
+          knnPred += w * item.gainPct;
+        });
+        knnPred /= wSum || 1;
+
+        let ensemble = 0.6 * ridgePred + 0.4 * knnPred;
+        if (blendGmp && gmpPct !== null && Number.isFinite(gmpPct)) {
+          ensemble = 0.80 * ensemble + 0.20 * gmpPct;
+        }
+        if (qualityScore !== null && Number.isFinite(qualityScore)) {
+          // Fundamental tilt: +/- 0.15% per point away from 60 neutral score
+          ensemble += (qualityScore - 60) * 0.15;
+        }
+        const lower95 = ensemble - 1.96 * residualStd;
+        const upper95 = ensemble + 1.96 * residualStd;
+        const winProb = (1 - normalCDF(0, ensemble, residualStd)) * 100;
+
+        return { ridgePred, knnPred, ensemble, lower95, upper95, winProb, topK };
+      }
+
+      return { r2, rmse, mae, pearsonR, residualStd, predict };
+    })();
+
+    // ==================== STATE & HELPERS ====================
+    const ALL_COMPANY_RESEARCH = [...OPEN_IPOS, ...UPCOMING_IPOS].map((c) => ({
+      ...c,
+      qualityScore: computeQualityScore(c),
+    }));
+
+    const state = {
+      activeTab: 'open',
+      capMode: 'lot',
+      customCap: 15000,
+      histFilter: 'all',
+      openQuery: '',
+    };
+
+    function formatINR(val, dec = 0) {
+      const n = Number.isFinite(val) ? val : 0;
+      const sign = n < 0 ? '-' : '';
+      return sign + '₹' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function getInvested(item) {
+      if (state.capMode === 'lot') return item.issuePrice * item.lotSize;
+      return Math.max(1000, state.customCap);
+    }
+
+    function qualityBadge(score) {
+      if (score >= 70) return `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${score}/100</span>`;
+      if (score >= 50) return `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${score}/100</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">${score}/100</span>`;
+    }
+
+    let charts = {};
+    function destroyOrUpdateChart(key, ctx, config) {
+      if (charts[key]) {
+        charts[key].data = config.data;
+        if (config.options) charts[key].options = config.options;
+        charts[key].update();
+        return;
+      }
+      charts[key] = new Chart(ctx, config);
+    }
+
+    // ==================== MODAL ====================
+    function openResearchModal(id) {
+      const c = ALL_COMPANY_RESEARCH.find((x) => x.id === id);
+      if (!c) return;
+      document.getElementById('modalTitle').textContent = c.name;
+      document.getElementById('modalSubtitle').textContent = `${c.sector} • ${c.type} • ${c.window} • Quality Score: ${c.qualityScore}/100`;
+
+      const ofsPct = (100 - c.freshPct).toFixed(1);
+      document.getElementById('modalBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] text-slate-500">Post-Issue MCap</p>
+            <p class="font-bold text-slate-900 mt-0.5">₹${c.mcapCr.toLocaleString('en-IN')} Cr</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] text-slate-500">FY26 Revenue</p>
+            <p class="font-bold text-slate-900 mt-0.5">₹${c.revCr.toLocaleString('en-IN')} Cr</p>
+            <p class="text-[11px] ${c.revGrowthPct >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${c.revGrowthPct >= 0 ? '+' : ''}${c.revGrowthPct}% YoY</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] text-slate-500">FY26 PAT (Net Profit)</p>
+            <p class="font-bold ${c.patCr >= 0 ? 'text-emerald-700' : 'text-rose-600'} mt-0.5">₹${c.patCr.toLocaleString('en-IN')} Cr</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] text-slate-500">P/E &bull; ROE &bull; D/E</p>
+            <p class="font-bold text-slate-900 mt-0.5">${c.pe ? c.pe + 'x' : 'Loss'} &bull; ${c.roePct}% &bull; ${c.debtEq}x</p>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+          <div class="flex items-center justify-between text-xs font-semibold">
+            <span class="text-emerald-700">Fresh Issue: ${c.freshPct.toFixed(1)}% (Growth / Debt Paydown)</span>
+            <span class="text-amber-700">OFS: ${ofsPct}% (Investor Exit)</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-amber-200 overflow-hidden">
+            <div class="h-full bg-emerald-600" style="width: ${c.freshPct}%"></div>
+          </div>
+          <p class="text-xs text-slate-600 pt-1"><strong>Investor &amp; Lead Manager Reliability:</strong> ${c.investors}</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50">
+            <p class="text-xs font-bold text-emerald-900 mb-2">Key Strengths</p>
+            <ul class="space-y-1.5 text-xs text-emerald-950 list-disc pl-4">
+              ${c.strengths.map((s) => `<li>${s}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50/50">
+            <p class="text-xs font-bold text-rose-900 mb-2">Key Risks &amp; Red Flags</p>
+            <ul class="space-y-1.5 text-xs text-rose-950 list-disc pl-4">
+              ${c.risks.map((r) => `<li>${r}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('researchModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResearchModal() {
+      const modal = document.getElementById('researchModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderDiagnostics() {
+      document.getElementById('diagR2').textContent = mlModel.r2.toFixed(2);
+      document.getElementById('diagCorr').textContent = mlModel.pearsonR.toFixed(2);
+      document.getElementById('diagRmse').textContent = mlModel.rmse.toFixed(1) + '%';
+    }
+
+    function renderOpenIpos() {
+      const enriched = OPEN_IPOS.map((ipo) => {
+        const qualityScore = computeQualityScore(ipo);
+        const invested = getInvested(ipo);
+        const pred = mlModel.predict(ipo, null, false, qualityScore);
+        const projPnl = invested * (pred.ensemble / 100);
+        return { ...ipo, qualityScore, invested, pred, projPnl };
+      });
+
+      const bestPnl = [...enriched].sort((a, b) => b.projPnl - a.projPnl)[0];
+      document.getElementById('openBestProjPnl').textContent = (bestPnl.projPnl >= 0 ? '+' : '') + formatINR(Math.round(bestPnl.projPnl));
+      document.getElementById('openBestProjName').textContent = `${bestPnl.name} (${bestPnl.pred.ensemble >= 0 ? '+' : ''}${bestPnl.pred.ensemble.toFixed(1)}%)`;
+
+      const topQ = [...enriched].sort((a, b) => b.qualityScore - a.qualityScore)[0];
+      document.getElementById('openTopQualityScore').textContent = `${topQ.qualityScore} / 100`;
+      document.getElementById('openTopQualityName').textContent = `${topQ.name} (PAT ₹${topQ.patCr} Cr)`;
+
+      const q = state.openQuery.trim().toLowerCase();
+      const filtered = enriched.filter((r) => !q || r.name.toLowerCase().includes(q) || r.sector.toLowerCase().includes(q));
+
+      document.getElementById('openIpoTableBody').innerHTML = filtered.map((r) => {
+        const isPos = r.projPnl >= 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 pr-3">
+              <div class="font-semibold text-slate-900">${r.name}</div>
+              <div class="text-[11px] text-slate-500">${r.type} &bull; MCap ₹${r.mcapCr.toLocaleString('en-IN')} Cr &bull; Fresh ${r.freshPct.toFixed(0)}%</div>
+            </td>
+            <td class="py-3 px-3 text-right font-medium">₹${r.issuePrice} <span class="text-[11px] text-slate-500 block">Inv: ${formatINR(r.invested)}</span></td>
+            <td class="py-3 px-3 text-right text-xs text-slate-600">${r.qibSub}x / ${r.niiSub}x / ${r.retailSub}x</td>
+            <td class="py-3 px-3 text-right font-bold text-indigo-700">${r.totalSub.toFixed(2)}x</td>
+            <td class="py-3 px-3 text-center">${qualityBadge(r.qualityScore)}</td>
+            <td class="py-3 px-3 text-right font-semibold ${isPos ? 'text-emerald-700' : 'text-rose-600'}">${r.pred.ensemble >= 0 ? '+' : ''}${r.pred.ensemble.toFixed(2)}%</td>
+            <td class="py-3 px-3 text-right font-bold ${isPos ? 'text-emerald-700' : 'text-rose-600'}">${isPos ? '+' : ''}${formatINR(Math.round(r.projPnl))}</td>
+            <td class="py-3 pl-3 text-right">
+              <button type="button" data-research-id="${r.id}" class="research-open-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Deep Research</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.research-open-btn').forEach((btn) => {
+        btn.addEventListener('click', () => openResearchModal(btn.dataset.researchId));
+      });
+
+      destroyOrUpdateChart('openSub', document.getElementById('openSubChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: enriched.map((r) => r.name.replace(' Ltd.', '').replace(' Technologies', '').replace(' Tech', '')),
+          datasets: [
+            { label: 'QIB (x)', data: enriched.map((r) => r.qibSub), backgroundColor: '#4f46e5', borderRadius: 4 },
+            { label: 'NII (x)', data: enriched.map((r) => r.niiSub), backgroundColor: '#0ea5e9', borderRadius: 4 },
+            { label: 'Retail (x)', data: enriched.map((r) => r.retailSub), backgroundColor: '#10b981', borderRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: 'Times Subscribed (x)' } } },
+        },
+      });
+
+      destroyOrUpdateChart('openPnl', document.getElementById('openPnlChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: enriched.map((r) => r.name.replace(' Ltd.', '').replace(' Technologies', '').replace(' Tech', '')),
+          datasets: [{
+            label: 'AI Projected Net P&L (₹)',
+            data: enriched.map((r) => Math.round(r.projPnl)),
+            backgroundColor: enriched.map((r) => r.projPnl >= 0 ? '#10b981' : '#f43f5e'),
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (c) => `Projected: ${formatINR(c.raw)}` } },
+          },
+          scales: { y: { ticks: { callback: (v) => formatINR(v) } } },
+        },
+      });
+
+      renderComparator();
+    }
+
+    function renderComparator() {
+      const idA = document.getElementById('cmpSelectA').value;
+      const idB = document.getElementById('cmpSelectB').value;
+      const a = ALL_COMPANY_RESEARCH.find((x) => x.id === idA) || ALL_COMPANY_RESEARCH[0];
+      const b = ALL_COMPANY_RESEARCH.find((x) => x.id === idB) || ALL_COMPANY_RESEARCH[2];
+
+      document.getElementById('cmpHeaderA').textContent = a.name;
+      document.getElementById('cmpHeaderB').textContent = b.name;
+
+      const subA = a.totalSub !== undefined ? `${a.totalSub}x (Live)` : `${a.estTotalSub}x (Est)`;
+      const subB = b.totalSub !== undefined ? `${b.totalSub}x (Live)` : `${b.estTotalSub}x (Est)`;
+
+      const predA = mlModel.predict({ totalSub: a.totalSub ?? a.estTotalSub, qibSub: a.qibSub ?? a.estQibSub, issueSizeCr: a.issueSizeCr, type: a.type }, a.gmpPct ?? null, a.gmpPct !== undefined, a.qualityScore);
+      const predB = mlModel.predict({ totalSub: b.totalSub ?? b.estTotalSub, qibSub: b.qibSub ?? b.estQibSub, issueSizeCr: b.issueSizeCr, type: b.type }, b.gmpPct ?? null, b.gmpPct !== undefined, b.qualityScore);
+
+      const pnlA = Math.round(getInvested(a) * (predA.ensemble / 100));
+      const pnlB = Math.round(getInvested(b) * (predB.ensemble / 100));
+
+      const rows = [
+        ['Sector & Type', `${a.sector} (${a.type})`, `${b.sector} (${b.type})`],
+        ['Post-Issue Market Cap', `₹${a.mcapCr.toLocaleString('en-IN')} Cr`, `₹${b.mcapCr.toLocaleString('en-IN')} Cr`],
+        ['Fresh Issue % vs OFS %', `${a.freshPct.toFixed(1)}% Fresh / ${(100 - a.freshPct).toFixed(1)}% OFS`, `${b.freshPct.toFixed(1)}% Fresh / ${(100 - b.freshPct).toFixed(1)}% OFS`],
+        ['FY26 Revenue & Growth', `₹${a.revCr.toLocaleString('en-IN')} Cr (${a.revGrowthPct >= 0 ? '+' : ''}${a.revGrowthPct}%)`, `₹${b.revCr.toLocaleString('en-IN')} Cr (${b.revGrowthPct >= 0 ? '+' : ''}${b.revGrowthPct}%)`],
+        ['FY26 PAT (Net Profit)', `₹${a.patCr.toLocaleString('en-IN')} Cr`, `₹${b.patCr.toLocaleString('en-IN')} Cr`],
+        ['P/E Multiple & ROE', `${a.pe ? a.pe + 'x' : 'N/A (Loss)'} | ROE ${a.roePct}%`, `${b.pe ? b.pe + 'x' : 'N/A (Loss)'} | ROE ${b.roePct}%`],
+        ['Debt / Equity', `${a.debtEq}x`, `${b.debtEq}x`],
+        ['Subscription Demand', subA, subB],
+        ['Fundamental Quality Score', `${a.qualityScore} / 100`, `${b.qualityScore} / 100`],
+        ['AI/ML Expected P&L (₹)', `${pnlA >= 0 ? '+' : ''}${formatINR(pnlA)} (${predA.ensemble.toFixed(1)}%)`, `${pnlB >= 0 ? '+' : ''}${formatINR(pnlB)} (${predB.ensemble.toFixed(1)}%)`],
+      ];
+
+      document.getElementById('cmpTableBody').innerHTML = rows.map(([m, va, vb], idx) => `
+        <tr class="${idx >= 8 ? 'bg-slate-50 font-bold' : ''}">
+          <td class="py-2 pr-3 text-slate-600">${m}</td>
+          <td class="py-2 px-3 text-right text-slate-900">${va}</td>
+          <td class="py-2 pl-3 text-right text-slate-900">${vb}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderHistorical() {
+      const list = HISTORICAL_IPOS.filter((d) => {
+        if (state.histFilter === 'mainboard') return d.type === 'Mainboard';
+        if (state.histFilter === 'sme') return d.type === 'SME';
+        return true;
+      }).map((d) => {
+        const invested = getInvested(d);
+        const netPnl = invested * (d.gainPct / 100);
+        return { ...d, invested, netPnl };
+      });
+
+      const avgRet = list.reduce((s, d) => s + d.gainPct, 0) / (list.length || 1);
+      const winners = list.filter((d) => d.gainPct > 0).length;
+      const sorted = [...list].sort((a, b) => b.netPnl - a.netPnl);
+      const top = sorted[0];
+      const worst = sorted[sorted.length - 1];
+
+      document.getElementById('histAvgRet').textContent = (avgRet >= 0 ? '+' : '') + avgRet.toFixed(2) + '%';
+      document.getElementById('histWinRate').textContent = `${winners} / ${list.length} (${((winners / (list.length || 1)) * 100).toFixed(0)}%)`;
+      document.getElementById('histTopGain').textContent = '+' + formatINR(Math.round(top.netPnl));
+      document.getElementById('histTopGainName').textContent = `${top.name} (+${top.gainPct.toFixed(1)}%)`;
+      document.getElementById('histWorstLoss').textContent = formatINR(Math.round(worst.netPnl));
+      document.getElementById('histWorstLossName').textContent = `${worst.name} (${worst.gainPct.toFixed(1)}%)`;
+
+      document.getElementById('histTableBody').innerHTML = list.map((d) => {
+        const isPos = d.netPnl >= 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pr-3 font-semibold text-slate-900">${d.name} <span class="text-[11px] text-slate-400 block">${d.openDate}</span></td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${d.type === 'Mainboard' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700'}">${d.type}</span></td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-800">${d.totalSub.toFixed(2)}x</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">₹${d.issuePrice} → ₹${d.listClose.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right font-medium">${formatINR(d.invested)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold ${isPos ? 'text-emerald-700' : 'text-rose-600'}">${isPos ? '+' : ''}${d.gainPct.toFixed(2)}%</td>
+            <td class="py-2.5 pl-3 text-right font-bold ${isPos ? 'text-emerald-700' : 'text-rose-600'}">${isPos ? '+' : ''}${formatINR(Math.round(d.netPnl))}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const pts = list.map((d) => ({ x: Math.log1p(d.totalSub), y: d.gainPct, label: d.name }));
+      const maxX = Math.max(...pts.map((p) => p.x), 5);
+      const linePts = [0, maxX].map((xv) => {
+        const subApprox = Math.expm1(xv);
+        const pred = mlModel.predict({ totalSub: subApprox, qibSub: subApprox, issueSizeCr: 400, type: 'Mainboard' });
+        return { x: xv, y: pred.ridgePred };
+      });
+
+      destroyOrUpdateChart('histScatter', document.getElementById('histScatterChart').getContext('2d'), {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Actual 2026 IPOs',
+              data: pts,
+              backgroundColor: pts.map((p) => p.y >= 0 ? '#10b981' : '#f43f5e'),
+              pointRadius: 6,
+            },
+            {
+              type: 'line',
+              label: 'Ridge Trendline',
+              data: linePts,
+              borderColor: '#4f46e5',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              pointRadius: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: (c) => c.raw.label ? `${c.raw.label}: ${c.raw.y.toFixed(1)}% (lnSub: ${c.raw.x.toFixed(2)})` : `Trend: ${c.raw.y.toFixed(1)}%`,
+              },
+            },
+          },
+          scales: {
+            x: { title: { display: true, text: 'ln(1 + Total Subscription)' } },
+            y: { title: { display: true, text: 'Listing Close Gain / Loss (%)' } },
+          },
+        },
+      });
+    }
+
+    function renderPredictor() {
+      const blendGmp = document.getElementById('simBlendGmp').checked;
+      const useFund = document.getElementById('simUseFundamentals').checked;
+      const upcomingRows = UPCOMING_IPOS.map((u) => {
+        const qualityScore = computeQualityScore(u);
+        const invested = getInvested(u);
+        const pred = mlModel.predict({ totalSub: u.estTotalSub, qibSub: u.estQibSub, issueSizeCr: u.issueSizeCr, type: u.type }, u.gmpPct, blendGmp, useFund ? qualityScore : null);
+        return {
+          ...u,
+          qualityScore,
+          invested,
+          pred,
+          estInr: invested * (pred.ensemble / 100),
+          bearInr: invested * (pred.lower95 / 100),
+          bullInr: invested * (pred.upper95 / 100),
+        };
+      });
+
+      document.getElementById('upcomingTableBody').innerHTML = upcomingRows.map((r) => {
+        const isPos = r.estInr >= 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pr-3">
+              <div class="font-semibold text-slate-900">${r.name}</div>
+              <div class="text-[11px] text-slate-500">${r.type} &bull; ${r.window} &bull; Fresh ${r.freshPct.toFixed(0)}%</div>
+            </td>
+            <td class="py-2.5 px-3 text-right text-xs">${r.priceBand} <span class="text-[11px] text-slate-400 block">Inv: ${formatINR(r.invested)}</span></td>
+            <td class="py-2.5 px-3 text-center">${qualityBadge(r.qualityScore)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold ${isPos ? 'text-emerald-700' : 'text-rose-600'}">${isPos ? '+' : ''}${r.pred.ensemble.toFixed(2)}%</td>
+            <td class="py-2.5 px-3 text-right font-bold ${isPos ? 'text-emerald-700' : 'text-rose-600'}">${isPos ? '+' : ''}${formatINR(Math.round(r.estInr))}</td>
+            <td class="py-2.5 pl-3 text-right">
+              <button type="button" data-research-id="${r.id}" class="research-up-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Research</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.research-up-btn').forEach((btn) => {
+        btn.addEventListener('click', () => openResearchModal(btn.dataset.researchId));
+      });
+
+      destroyOrUpdateChart('upcoming', document.getElementById('upcomingChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: upcomingRows.map((r) => r.name.replace(' Ltd.', '')),
+          datasets: [
+            { label: 'Bear 95% (₹)', data: upcomingRows.map((r) => Math.round(r.bearInr)), backgroundColor: '#fb7185', borderRadius: 4 },
+            { label: 'Base AI/ML (₹)', data: upcomingRows.map((r) => Math.round(r.estInr)), backgroundColor: '#4f46e5', borderRadius: 4 },
+            { label: 'Bull 95% (₹)', data: upcomingRows.map((r) => Math.round(r.bullInr)), backgroundColor: '#10b981', borderRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { ticks: { callback: (v) => formatINR(v) } } },
+        },
+      });
+
+      runSimulator();
+    }
+
+    function runSimulator() {
+      const idx = Number(document.getElementById('simSelectIpo').value);
+      const selected = UPCOMING_IPOS[idx] || UPCOMING_IPOS[0];
+      const totalSub = Math.max(0.1, Number(document.getElementById('simTotalSub').value) || 0.1);
+      const qibSub = Math.max(0, Number(document.getElementById('simQibSub').value) || 0);
+      const issueSizeCr = Math.max(5, Number(document.getElementById('simIssueSize').value) || 100);
+      const gmpPct = Number(document.getElementById('simGmpPct').value) || 0;
+      const blendGmp = document.getElementById('simBlendGmp').checked;
+      const useFund = document.getElementById('simUseFundamentals').checked;
+      const qualityScore = computeQualityScore(selected);
+
+      const invested = getInvested(selected);
+      const res = mlModel.predict({ totalSub, qibSub, issueSizeCr, type: selected.type }, gmpPct, blendGmp, useFund ? qualityScore : null);
+      const estInr = invested * (res.ensemble / 100);
+      const bearInr = invested * (res.lower95 / 100);
+      const bullInr = invested * (res.upper95 / 100);
+
+      document.getElementById('simWinProb').textContent = `Win Prob: ${res.winProb.toFixed(1)}%`;
+      const pctEl = document.getElementById('simPredPct');
+      pctEl.textContent = `${res.ensemble >= 0 ? '+' : ''}${res.ensemble.toFixed(2)}%`;
+      pctEl.className = `text-2xl font-bold ${res.ensemble >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('simPredInr').textContent = `${estInr >= 0 ? '+' : ''}${formatINR(Math.round(estInr))}`;
+      document.getElementById('simBearInr').textContent = `${bearInr >= 0 ? '+' : ''}${formatINR(Math.round(bearInr))}`;
+      document.getElementById('simBullInr').textContent = `${bullInr >= 0 ? '+' : ''}${formatINR(Math.round(bullInr))}`;
+      document.getElementById('simModelSplit').textContent = `${res.ridgePred.toFixed(1)}% / ${res.knnPred.toFixed(1)}%`;
+
+      document.getElementById('simNearestComps').innerHTML = res.topK.map(({ item }) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <span class="font-semibold text-slate-800">${item.name}</span>
+            <span class="text-[11px] text-slate-500 block">Sub: ${item.totalSub}x &bull; Size: ₹${item.issueSizeCr} Cr</span>
+          </div>
+          <span class="font-bold ${item.gainPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${item.gainPct >= 0 ? '+' : ''}${item.gainPct.toFixed(2)}%</span>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById('secOpen').classList.toggle('hidden', tab !== 'open');
+      document.getElementById('secHistory').classList.toggle('hidden', tab !== 'history');
+      document.getElementById('secPredict').classList.toggle('hidden', tab !== 'predict');
+
+      const map = { open: 'navOpen', history: 'navHistory', predict: 'navPredict' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        el.className = k === tab
+          ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-indigo-700 shadow-sm'
+          : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+      });
+
+      if (tab === 'open') renderOpenIpos();
+      else if (tab === 'history') renderHistorical();
+      else renderPredictor();
+    }
+
+    function refreshActive() {
+      if (state.activeTab === 'open') renderOpenIpos();
+      else if (state.activeTab === 'history') renderHistorical();
+      else renderPredictor();
+    }
+
+    async function syncFromLiveApi(manual = false) {
+      const dot = document.getElementById('liveDot');
+      const txt = document.getElementById('liveStatusText');
+      try {
+        if (manual) txt.textContent = 'Syncing NSE...';
+        const resp = await fetch('/api/ipos', { cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        if (Array.isArray(data.current) && data.current.length > 0) {
+          OPEN_IPOS.length = 0;
+          data.current.forEach((item, idx) => {
+            const sub = parseFloat(item.noOfTimeOfSubscription || item.totalSubscription || 1) || 1;
+            const price = parseFloat(item.issuePrice || item.cutOffPrice || item.priceBand?.split('-').pop()?.replace(/[^0-9.]/g, '') || 100) || 100;
+            const lot = parseInt(item.lotSize || Math.max(1, Math.round(14500 / price)), 10);
+            OPEN_IPOS.push({
+              id: 'live_open_' + idx,
+              name: item.companyName || item.symbol || 'Live IPO',
+              sector: item.series || 'Mainboard',
+              type: (item.series || '').toUpperCase().includes('SME') ? 'SME' : 'Mainboard',
+              window: (item.issueStartDate || '') + ' – ' + (item.issueEndDate || 'Open'),
+              issuePrice: price,
+              lotSize: lot,
+              issueSizeCr: parseFloat(item.issueSize || 500) || 500,
+              mcapCr: (parseFloat(item.issueSize || 500) || 500) * 4,
+              freshPct: 65,
+              revCr: 500,
+              revGrowthPct: 15,
+              patCr: 40,
+              ebitdaMarginPct: 15,
+              roePct: 14,
+              debtEq: 0.8,
+              pe: 25,
+              qibSub: sub,
+              niiSub: sub,
+              retailSub: sub,
+              totalSub: sub,
+              investors: 'Live NSE India Feed (' + (data.updatedAt || 'Today') + ')',
+              strengths: ['Live NSE order-book subscription synced'],
+              risks: ['Check RHP on NSE before bidding'],
+            });
+          });
+        }
+        if (Array.isArray(data.upcoming) && data.upcoming.length > 0) {
+          UPCOMING_IPOS.length = 0;
+          data.upcoming.forEach((item, idx) => {
+            const price = parseFloat(item.issuePrice || item.priceBand?.split('-').pop()?.replace(/[^0-9.]/g, '') || 100) || 100;
+            const lot = parseInt(item.lotSize || Math.max(1, Math.round(14500 / price)), 10);
+            UPCOMING_IPOS.push({
+              id: 'live_up_' + idx,
+              name: item.companyName || item.symbol || 'Upcoming IPO',
+              sector: item.series || 'Mainboard',
+              type: (item.series || '').toUpperCase().includes('SME') ? 'SME' : 'Mainboard',
+              window: (item.issueStartDate || 'TBA') + ' – ' + (item.issueEndDate || 'TBA'),
+              priceBand: item.priceBand || ('₹' + price),
+              issuePrice: price,
+              lotSize: lot,
+              issueSizeCr: parseFloat(item.issueSize || 400) || 400,
+              mcapCr: (parseFloat(item.issueSize || 400) || 400) * 4,
+              freshPct: 65,
+              revCr: 450,
+              revGrowthPct: 15,
+              patCr: 35,
+              ebitdaMarginPct: 15,
+              roePct: 14,
+              debtEq: 0.8,
+              pe: 22,
+              gmpPct: 0,
+              estTotalSub: 5.0,
+              estQibSub: 5.0,
+              investors: 'Live NSE Upcoming Feed',
+              strengths: ['Upcoming NSE issue'],
+              risks: ['Final price band & RHP subject to exchange filing'],
+            });
+          });
+        }
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'Live NSE Connected';
+        refreshActive();
+      } catch (e) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        txt.textContent = 'Snapshot (14 Dec)';
+      }
+    }
+
+    function init() {
+      lucide.createIcons();
+      renderDiagnostics();
+
+      const cmpOpts = ALL_COMPANY_RESEARCH.map((c) => `<option value="${c.id}">${c.name} (${c.qualityScore}/100)</option>`).join('');
+      const cmpA = document.getElementById('cmpSelectA');
+      const cmpB = document.getElementById('cmpSelectB');
+      cmpA.innerHTML = cmpOpts;
+      cmpB.innerHTML = cmpOpts;
+      cmpA.value = 'lalbaba';
+      cmpB.value = 'fibe';
+      cmpA.addEventListener('change', renderComparator);
+      cmpB.addEventListener('change', renderComparator);
+
+      const simSel = document.getElementById('simSelectIpo');
+      simSel.innerHTML = UPCOMING_IPOS.map((u, i) => `<option value="${i}">${u.name} (${u.type})</option>`).join('');
+      simSel.addEventListener('change', () => {
+        const u = UPCOMING_IPOS[Number(simSel.value)];
+        document.getElementById('simTotalSub').value = u.estTotalSub;
+        document.getElementById('simQibSub').value = u.estQibSub;
+        document.getElementById('simIssueSize').value = u.issueSizeCr;
+        document.getElementById('simGmpPct').value = u.gmpPct;
+        runSimulator();
+      });
+
+      document.getElementById('navOpen').addEventListener('click', () => switchTab('open'));
+      document.getElementById('navHistory').addEventListener('click', () => switchTab('history'));
+      document.getElementById('navPredict').addEventListener('click', () => switchTab('predict'));
+
+      document.getElementById('openSearchInput').addEventListener('input', (e) => {
+        state.openQuery = e.target.value;
+        renderOpenIpos();
+      });
+
+      document.getElementById('modalCloseBtn').addEventListener('click', closeResearchModal);
+      document.getElementById('researchModal').addEventListener('click', (e) => {
+        if (e.target.id === 'researchModal') closeResearchModal();
+      });
+
+      document.querySelectorAll('.cap-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.capMode = btn.dataset.capMode;
+          const capInp = document.getElementById('customCapitalInput');
+          if (state.capMode === 'custom') {
+            state.customCap = Number(btn.dataset.capVal) || 100000;
+            capInp.value = state.customCap;
+            capInp.disabled = false;
+          } else {
+            capInp.disabled = true;
+          }
+          document.querySelectorAll('.cap-mode-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'cap-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-indigo-600 bg-indigo-50 text-indigo-700'
+              : 'cap-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50';
+          });
+          refreshActive();
+        });
+      });
+
+      document.getElementById('customCapitalInput').addEventListener('input', (e) => {
+        state.customCap = Math.max(1000, Number(e.target.value) || 1000);
+        refreshActive();
+      });
+
+      document.getElementById('histCategoryFilter').addEventListener('change', (e) => {
+        state.histFilter = e.target.value;
+        renderHistorical();
+      });
+
+      ['simTotalSub', 'simQibSub', 'simIssueSize', 'simGmpPct', 'simBlendGmp', 'simUseFundamentals'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', runSimulator);
+        document.getElementById(id).addEventListener('change', runSimulator);
+      });
+
+      const firstU = UPCOMING_IPOS[0];
+      document.getElementById('simTotalSub').value = firstU.estTotalSub;
+      document.getElementById('simQibSub').value = firstU.estQibSub;
+      document.getElementById('simIssueSize').value = firstU.issueSizeCr;
+      document.getElementById('simGmpPct').value = firstU.gmpPct;
+
+      document.getElementById('syncLiveBtn').addEventListener('click', () => syncFromLiveApi(true));
+      renderOpenIpos();
+      syncFromLiveApi(false);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
