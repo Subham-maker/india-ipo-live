@@ -1,31 +1,77 @@
-from http.server import BaseHTTPRequestHandler
+ from http.server import BaseHTTPRequestHandler
+from html.parser import HTMLParser
+import http.cookiejar
 import json
+import re
 import time
 import urllib.request
-import http.cookiejar
 
-# Simple 15-minute in-memory cache per warm serverless instance
 _CACHE = {"ts": 0, "data": None}
-CACHE_TTL = 900  # seconds
+CACHE_TTL = 900  # 15 minutes
 
-NSE_HEADERS = {
+BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
+    "Accept": "application/json, text/html, */*",
     "Accept-Language": "en-US,en;q=0.9",
-    "Referer": "https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
 }
+
+
+class TableParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_table = False
+        self.in_tr = False
+        self.in_cell = False
+        self.tables = []
+        self.curr_table = []
+        self.curr_row = []
+        self.curr_cell = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self.in_table = True
+            self.curr_table = []
+        elif tag == "tr" and self.in_table:
+            self.in_tr = True
+            self.curr_row = []
+        elif tag in ("td", "th") and self.in_tr:
+            self.in_cell = True
+            self.curr_cell = []
+
+    def handle_data(self, data):
+        if self.in_cell:
+            self.curr_cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.in_cell:
+            self.in_cell = False
+            self.curr_row.append(" ".join("".join(self.curr_cell).split()))
+        elif tag == "tr" and self.in_tr:
+            self.in_tr = False
+            if self.curr_row:
+                self.curr_table.append(self.curr_row)
+        elif tag == "table" and self.in_table:
+            self.in_table = False
+            if self.curr_table:
+                self.tables.append(self.curr_table)
+
+
+def _num(text, default=0.0):
+    nums = re.findall(r"\d+(?:\.\d+)?", str(text or "").replace(",", ""))
+    return float(nums[-1]) if nums else default
 
 
 def fetch_nse_ipos():
     cj = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-    opener.addheaders = list(NSE_HEADERS.items())
+    headers = dict(BROWSER_HEADERS)
+    headers["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+    opener.addheaders = list(headers.items())
 
-    # 1. Warm up cookies from NSE homepage
-    opener.open("https://www.nseindia.com", timeout=10).read()
+    opener.open("https://www.nseindia.com", timeout=5).read()
 
     def get_json(url):
-        resp = opener.open(url, timeout=10)
+        resp = opener.open(url, timeout=5)
         return json.loads(resp.read().decode("utf-8"))
 
     current_raw = get_json("https://www.nseindia.com/api/ipo-current-issue")
@@ -41,6 +87,125 @@ def fetch_nse_ipos():
     }
 
 
+def fetch_investorgain_ipos():
+    req = urllib.request.Request(
+        "https://www.investorgain.com/report/current-ipo/394/all/?year=2026",
+        headers=BROWSER_HEADERS,
+    )
+    html = urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore")
+    parser = TableParser()
+    parser.feed(html)
+
+    current, upcoming, past = [], [], []
+    for table in parser.tables:
+        if len(table) < 2:
+            continue
+        headers = [h.lower() for h in table[0]]
+        if not any("ipo" in h for h in headers):
+            continue
+
+        def col(row, keyword):
+            for i, h in enumerate(headers):
+                if keyword in h and i < len(row):
+                    return row[i]
+            return ""
+
+        for row in table[1:]:
+            name = col(row, "ipo")
+            if not name:
+                continue
+            status = col(row, "status").lower()
+            exch = col(row, "exchange") or "Mainboard"
+            price_str = col(row, "price")
+            price = _num(price_str, 100)
+            lot = int(_num(col(row, "lot"), max(1, round(14500 / max(price, 1)))))
+            size = _num(col(row, "size"), 500)
+            open_dt = col(row, "open")
+            close_dt = col(row, "close")
+
+            item = {
+                "companyName": name,
+                "series": "SME" if "sme" in exch.lower() else "Mainboard",
+                "issueStartDate": open_dt or "TBA",
+                "issueEndDate": close_dt or "TBA",
+                "issuePrice": price,
+                "priceBand": price_str or str(price),
+                "lotSize": lot,
+                "issueSize": size,
+                "noOfTimeOfSubscription": 1.0,
+            }
+            if "open" in status:
+                current.append(item)
+            elif "upcoming" in status:
+                upcoming.append(item)
+            elif status.startswith("l@") or "close" in status:
+                past.append(item)
+
+    if not (current or upcoming or past):
+        raise ValueError("No IPO rows parsed from InvestorGain")
+
+    return {
+        "source": "InvestorGain Live Feed",
+        "updatedAt": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+        "current": current,
+        "upcoming": upcoming,
+        "past": past,
+    }
+
+
+def fetch_bse_ipos():
+    headers = dict(BROWSER_HEADERS)
+    headers["Referer"] = "https://www.bseindia.com/"
+    req = urllib.request.Request(
+        "https://api.bseindia.com/BseIndiaAPI/api/IPODates/w",
+        headers=headers,
+    )
+    raw = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
+    rows = raw if isinstance(raw, list) else raw.get("Table", [])
+    current, upcoming = [], []
+    for r in rows[:25]:
+        name = r.get("Scrip_Name") or r.get("Company_Name") or ""
+        if not name:
+            continue
+        item = {
+            "companyName": name,
+            "series": "SME" if "SME" in str(r.get("Category", "")).upper() else "Mainboard",
+            "issueStartDate": r.get("Start_Dt", ""),
+            "issueEndDate": r.get("End_Dt", ""),
+            "issuePrice": _num(r.get("Offer_Price") or r.get("Price_Band"), 100),
+            "priceBand": str(r.get("Price_Band") or "TBA"),
+            "lotSize": int(_num(r.get("Bid_Lot"), 15)),
+            "issueSize": _num(r.get("Issue_Size"), 500),
+            "noOfTimeOfSubscription": 1.0,
+        }
+        status = str(r.get("Status", "")).lower()
+        if "open" in status:
+            current.append(item)
+        else:
+            upcoming.append(item)
+
+    if not (current or upcoming):
+        raise ValueError("Empty BSE IPO response")
+
+    return {
+        "source": "BSE India Live API",
+        "updatedAt": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+        "current": current,
+        "upcoming": upcoming,
+        "past": [],
+    }
+
+
+def fetch_live_ipos():
+    errors = []
+    for fetcher in (fetch_nse_ipos, fetch_investorgain_ipos, fetch_bse_ipos):
+        try:
+            return fetcher()
+        except Exception as exc:
+            errors.append(f"{fetcher.__name__}: {exc}")
+    raise RuntimeError(" | ".join(errors))
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         now = time.time()
@@ -48,7 +213,7 @@ class handler(BaseHTTPRequestHandler):
             if _CACHE["data"] and (now - _CACHE["ts"] < CACHE_TTL):
                 payload = _CACHE["data"]
             else:
-                payload = fetch_nse_ipos()
+                payload = fetch_live_ipos()
                 _CACHE["data"] = payload
                 _CACHE["ts"] = now
 
@@ -64,3 +229,4 @@ class handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(json.dumps({"error": str(exc)}).encode("utf-8"))
+       
