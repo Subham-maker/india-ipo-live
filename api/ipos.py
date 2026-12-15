@@ -1,4 +1,5 @@
- from http.server import BaseHTTPRequestHandler
+from datetime import date, datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler
 from html.parser import HTMLParser
 import http.cookiejar
 import json
@@ -8,6 +9,12 @@ import urllib.request
 
 _CACHE = {"ts": 0, "data": None}
 CACHE_TTL = 900  # 15 minutes
+IST = timezone(timedelta(hours=5, minutes=30))
+
+MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
 
 BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -61,6 +68,43 @@ def _num(text, default=0.0):
     return float(nums[-1]) if nums else default
 
 
+def _parse_ipo_date(s, default_year):
+    if not s:
+        return None
+    s_clean = re.sub(r"[,'\-/]", " ", str(s).strip().lower())
+    m = re.search(r"(\d{1,2})\s+([a-z]{3,9})(?:\s+(\d{2,4}))?", s_clean)
+    if m:
+        day = int(m.group(1))
+        mon = MONTHS.get(m.group(2)[:3])
+        yr_raw = m.group(3)
+        yr = int(yr_raw) + (2000 if yr_raw and len(yr_raw) == 2 else 0) if yr_raw else default_year
+        if mon:
+            try:
+                return date(yr, mon, day)
+            except ValueError:
+                return None
+    m2 = re.search(r"([a-z]{3,9})\s+(\d{1,2})(?:\s+(\d{2,4}))?", s_clean)
+    if m2:
+        mon = MONTHS.get(m2.group(1)[:3])
+        day = int(m2.group(2))
+        yr_raw = m2.group(3)
+        yr = int(yr_raw) + (2000 if yr_raw and len(yr_raw) == 2 else 0) if yr_raw else default_year
+        if mon:
+            try:
+                return date(yr, mon, day)
+            except ValueError:
+                return None
+    m3 = re.search(r"(\d{1,2})\s+(\d{1,2})\s+(\d{2,4})", s_clean)
+    if m3:
+        day, mon, yr_raw = int(m3.group(1)), int(m3.group(2)), m3.group(3)
+        yr = int(yr_raw) + (2000 if len(yr_raw) == 2 else 0)
+        try:
+            return date(yr, mon, day)
+        except ValueError:
+            return None
+    return None
+
+
 def fetch_nse_ipos():
     cj = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
@@ -88,15 +132,16 @@ def fetch_nse_ipos():
 
 
 def fetch_investorgain_ipos():
+    today = datetime.now(IST).date()
     req = urllib.request.Request(
-        "https://www.investorgain.com/report/current-ipo/394/all/?year=2026",
+        f"https://www.investorgain.com/report/current-ipo/394/all/?year={today.year}",
         headers=BROWSER_HEADERS,
     )
     html = urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore")
     parser = TableParser()
     parser.feed(html)
 
-    current, upcoming, past = [], [], []
+    current, upcoming_dated, upcoming_undated, past = [], [], [], []
     for table in parser.tables:
         if len(table) < 2:
             continue
@@ -120,26 +165,39 @@ def fetch_investorgain_ipos():
             price = _num(price_str, 100)
             lot = int(_num(col(row, "lot"), max(1, round(14500 / max(price, 1)))))
             size = _num(col(row, "size"), 500)
-            open_dt = col(row, "open")
-            close_dt = col(row, "close")
+            open_dt_str = col(row, "open")
+            close_dt_str = col(row, "close")
+
+            open_d = _parse_ipo_date(open_dt_str, today.year)
+            close_d = _parse_ipo_date(close_dt_str, today.year)
 
             item = {
                 "companyName": name,
                 "series": "SME" if "sme" in exch.lower() else "Mainboard",
-                "issueStartDate": open_dt or "TBA",
-                "issueEndDate": close_dt or "TBA",
+                "issueStartDate": open_dt_str or "TBA",
+                "issueEndDate": close_dt_str or "TBA",
                 "issuePrice": price,
                 "priceBand": price_str or str(price),
                 "lotSize": lot,
                 "issueSize": size,
                 "noOfTimeOfSubscription": 1.0,
             }
-            if "open" in status:
+
+            if close_d and close_d < today:
+                past.append(item)
+            elif open_d and close_d and open_d <= today <= close_d:
                 current.append(item)
-            elif "upcoming" in status:
-                upcoming.append(item)
+            elif open_d and open_d > today:
+                upcoming_dated.append((open_d, item))
+            elif "open" in status:
+                current.append(item)
+            elif "upcoming" in status and not close_d:
+                upcoming_undated.append(item)
             elif status.startswith("l@") or "close" in status:
                 past.append(item)
+
+    upcoming_dated.sort(key=lambda x: x[0])
+    upcoming = [x[1] for x in upcoming_dated[:20]] if upcoming_dated else upcoming_undated[:15]
 
     if not (current or upcoming or past):
         raise ValueError("No IPO rows parsed from InvestorGain")
@@ -149,7 +207,7 @@ def fetch_investorgain_ipos():
         "updatedAt": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
         "current": current,
         "upcoming": upcoming,
-        "past": past,
+        "past": past[:25],
     }
 
 
@@ -228,4 +286,4 @@ class handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
-            self.wfile.write(json.dumps({"error": str(exc)}).encode("utf-8"))
+            self.wfile.write(json.dumps({"error": str(exc)}).encode("utf-8"))  
